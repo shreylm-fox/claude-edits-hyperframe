@@ -99,7 +99,7 @@ function offsite(address: string): string | null {
   }
 }
 
-const decodedCss = (css: string) =>
+export const decodedCss = (css: string) =>
   css
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/\\([0-9a-f]{1,6})\s?/gi, (_, hex: string) =>
@@ -109,18 +109,23 @@ const decodedCss = (css: string) =>
     .replace(/\\(.)/g, "$1");
 
 const FROM_TEXT = [
-  /url\(\s*([^)'"]*?)\s*\)/gi,
-  /"([^"]*)"|'([^']*)'/g,
+  /url\(\s*((?:\\.|[^)'"\\])*?)\s*\)/gi,
+  /"((?:\\[\s\S]|[^"\\])*)"|'((?:\\[\s\S]|[^'\\])*)'/g,
   /(?:\b(?:https?|wss?|ftp|file|data|blob|javascript|vbscript|filesystem|about|stuns?|turns?):|[/\\]{2})[^\s'"()]*/gi,
   /\b[a-z][a-z0-9+.-]{0,31}:(?:\[[0-9a-f:.]+\]|\d{1,3}(?:\.\d{1,3}){3}|(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]*)[^\s'"()]*/gi,
 ];
+
+export const CSS_FORMS = FROM_TEXT.slice(0, 2);
 
 /** Every piece of CSS or attribute text a browser could read as an address, read loosely. */
 export function textAddresses(text: string): string[] {
   const out: string[] = [];
   for (const form of [text, decodedCss(text)].map((one) => one.replace(/[\t\n\r]/g, "")))
     for (const rule of FROM_TEXT)
-      for (const m of form.matchAll(rule)) out.push(m[2] ?? m[1] ?? m[0]);
+      for (const m of form.matchAll(rule)) {
+        const found = m[2] ?? m[1] ?? m[0];
+        out.push(found, decodedCss(found));
+      }
   return out;
 }
 
